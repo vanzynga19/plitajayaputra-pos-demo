@@ -1,0 +1,203 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PLITA JAYA PUTRA POS</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f1f4f8;color:#202938}
+header{background:#123c70;color:white;padding:20px}
+header h2{margin:0 0 5px}
+nav{display:flex;overflow:auto;background:#fff;padding:10px;gap:8px}
+nav button{border:0;padding:12px;background:#e8eef6;border-radius:8px;white-space:nowrap}
+nav button.active{background:#174d88;color:white}
+main{padding:16px;max-width:1000px;margin:auto}
+.panel{background:white;border-radius:12px;padding:16px;margin-bottom:15px;box-shadow:0 2px 8px #0001}
+.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.metric{background:#eaf2fc;padding:16px;border-radius:10px}
+.metric strong{display:block;font-size:22px;margin-top:8px}
+input,select{padding:12px;border:1px solid #ccd3dd;border-radius:8px;width:100%;margin:6px 0}
+button.action{background:#174d88;color:white;border:0;padding:12px 16px;border-radius:8px;margin:5px 0}
+button.danger{background:#c0392b;color:white;border:0;padding:8px;border-radius:6px}
+table{width:100%;border-collapse:collapse}
+td,th{padding:10px;border-bottom:1px solid #eee;text-align:left}
+.small{color:#687386;font-size:13px}
+.row{display:flex;gap:8px;align-items:center}
+.row>*{flex:1}
+.page{display:none}
+.page.show{display:block}
+@media(max-width:500px){.cards{grid-template-columns:1fr 1fr}td,th{padding:7px;font-size:13px}}
+</style>
+</head>
+<body>
+<header>
+<h2>PLITA JAYA PUTRA POS</h2>
+<div>Demo Sistem Kasir & Manajemen Toko</div>
+<div class="small" style="color:#dceaff">Dibuat oleh Edgar</div>
+</header>
+
+<nav>
+<button class="active" onclick="showPage('dashboard',this)">Dashboard</button>
+<button onclick="showPage('kasir',this)">Kasir</button>
+<button onclick="showPage('produk',this)">Produk</button>
+<button onclick="showPage('stok',this)">Stok</button>
+<button onclick="showPage('laporan',this)">Laporan</button>
+</nav>
+
+<main>
+<section id="dashboard" class="page show">
+<h3>Dashboard Toko</h3>
+<div class="cards">
+<div class="metric">Penjualan Hari Ini<strong id="sales">Rp0</strong></div>
+<div class="metric">Jumlah Transaksi<strong id="transactions">0</strong></div>
+<div class="metric">Jumlah Produk<strong id="count">0</strong></div>
+<div class="metric">Status Sistem<strong>DEMO</strong></div>
+</div>
+<div class="panel">
+<h3>Selamat Datang!</h3>
+<p>Sistem kasir digital untuk minimarket dan toko sembako.</p>
+<p class="small">Versi demonstrasi PLITA JAYA PUTRA POS.</p>
+</div>
+</section>
+
+<section id="kasir" class="page">
+<h3>Kasir / Transaksi</h3>
+<div class="panel">
+<input id="search" placeholder="Cari nama produk..." oninput="renderProducts()">
+<div id="productButtons"></div>
+</div>
+<div class="panel">
+<h3>Keranjang Belanja</h3>
+<div id="cart"></div>
+<h3>Total: <span id="total">Rp0</span></h3>
+<button class="action" onclick="checkout()">Proses Pembayaran</button>
+</div>
+</section>
+
+<section id="produk" class="page">
+<h3>Manajemen Produk</h3>
+<div class="panel">
+<input id="pname" placeholder="Nama produk">
+<div class="row">
+<input id="price" type="number" placeholder="Harga jual">
+<input id="stock" type="number" placeholder="Stok">
+</div>
+<button class="action" onclick="addProduct()">Tambah Produk</button>
+</div>
+<div class="panel">
+<div id="productList"></div>
+</div>
+</section>
+
+<section id="stok" class="page">
+<h3>Informasi Stok</h3>
+<div class="panel" id="stockList"></div>
+</section>
+
+<section id="laporan" class="page">
+<h3>Laporan Penjualan</h3>
+<div class="panel">
+<h2 id="reportTotal">Rp0</h2>
+<p>Total penjualan selama sesi demo ini.</p>
+<div id="history"></div>
+</div>
+</section>
+</main>
+
+<script>
+let products=[
+{id:1,name:"Beras 5 Kg",price:75000,stock:20},
+{id:2,name:"Minyak Goreng 1 L",price:18000,stock:30},
+{id:3,name:"Gula Pasir 1 Kg",price:17000,stock:25},
+{id:4,name:"Mie Instan",price:3500,stock:100},
+{id:5,name:"Air Mineral",price:4000,stock:50}
+];
+let cart=[];
+let sales=0;
+let transactions=0;
+let history=[];
+
+const rupiah=n=>"Rp"+Number(n).toLocaleString("id-ID");
+
+function showPage(id,btn){
+document.querySelectorAll(".page").forEach(p=>p.classList.remove("show"));
+document.getElementById(id).classList.add("show");
+document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
+btn.classList.add("active");
+refresh();
+}
+
+function renderProducts(){
+let q=document.getElementById("search").value.toLowerCase();
+document.getElementById("productButtons").innerHTML=products
+.filter(p=>p.name.toLowerCase().includes(q))
+.map(p=>`<div class="row"><span>${p.name}<br><small>${rupiah(p.price)} | Stok ${p.stock}</small></span><button class="action" onclick="addCart(${p.id})">Tambah</button></div>`).join("");
+}
+
+function addCart(id){
+let p=products.find(x=>x.id===id);
+if(!p||p.stock<=0){alert("Stok habis");return}
+let item=cart.find(x=>x.id===id);
+if(item){if(item.qty>=p.stock){alert("Stok tidak cukup");return}item.qty++}
+else cart.push({id:p.id,name:p.name,price:p.price,qty:1});
+renderCart();
+}
+
+function renderCart(){
+document.getElementById("cart").innerHTML=cart.map(x=>
+`<p>${x.name} × ${x.qty} — ${rupiah(x.price*x.qty)}
+<button class="danger" onclick="removeCart(${x.id})">Hapus</button></p>`).join("")||"Keranjang masih kosong";
+document.getElementById("total").textContent=rupiah(cart.reduce((a,x)=>a+x.price*x.qty,0));
+}
+
+function removeCart(id){cart=cart.filter(x=>x.id!==id);renderCart()}
+
+function checkout(){
+if(!cart.length){alert("Keranjang masih kosong");return}
+let total=cart.reduce((a,x)=>a+x.price*x.qty,0);
+if(!confirm("Proses pembayaran "+rupiah(total)+"?"))return;
+cart.forEach(x=>{let p=products.find(p=>p.id===x.id);p.stock-=x.qty});
+sales+=total;transactions++;
+history.unshift({total,time:new Date().toLocaleString("id-ID")});
+cart=[];
+renderCart();refresh();
+alert("Transaksi demo berhasil!");
+}
+
+function addProduct(){
+let name=document.getElementById("pname").value.trim();
+let price=Number(document.getElementById("price").value);
+let stock=Number(document.getElementById("stock").value);
+if(!name||price<=0||stock<0){alert("Lengkapi data produk");return}
+products.push({id:Date.now(),name,price,stock});
+document.getElementById("pname").value="";
+document.getElementById("price").value="";
+document.getElementById("stock").value="";
+refresh();
+alert("Produk ditambahkan");
+}
+
+function deleteProduct(id){
+if(confirm("Hapus produk ini?")){products=products.filter(p=>p.id!==id);refresh()}
+}
+
+function refresh(){
+document.getElementById("sales").textContent=rupiah(sales);
+document.getElementById("transactions").textContent=transactions;
+document.getElementById("count").textContent=products.length;
+document.getElementById("reportTotal").textContent=rupiah(sales);
+document.getElementById("productList").innerHTML=products.map(p=>
+`<p>${p.name} — ${rupiah(p.price)} <button class="danger" onclick="deleteProduct(${p.id})">Hapus</button></p>`).join("");
+document.getElementById("stockList").innerHTML=products.map(p=>
+`<p>${p.name} <strong>Stok: ${p.stock}</strong></p>`).join("");
+document.getElementById("history").innerHTML=history.map(x=>
+`<p>${x.time} — ${rupiah(x.total)}</p>`).join("")||"Belum ada transaksi";
+renderProducts();
+renderCart();
+}
+refresh();
+</script>
+</body>
+</html>
